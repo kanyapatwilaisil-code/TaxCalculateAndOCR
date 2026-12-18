@@ -1,10 +1,10 @@
 // กรอบที่ทุกหน้าใช้ร่วมกัน: แถบหัวสีน้ำเงิน เมนู และข้อความเตือนด้านล่าง
 import Link from "next/link";
-import { IBM_Plex_Sans_Thai_Looped } from "next/font/google";
+import { Mitr } from "next/font/google";
 import "./globals.css";
 
 // next/font ดาวน์โหลดฟอนต์ตอน build แล้วเสิร์ฟจากเว็บเราเอง ผู้ใช้จึงไม่ต้องติดต่อ Google
-const font = IBM_Plex_Sans_Thai_Looped({ subsets: ["thai", "latin"], weight: ["400", "500", "600", "700"] });
+const font = Mitr({ subsets: ["thai", "latin"], weight: ["300", "400", "500", "600"] });
 
 export const metadata = { title: "คำนวณภาษีสำหรับมือใหม่" };
 
