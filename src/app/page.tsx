@@ -3,46 +3,119 @@
 import { useState } from "react";
 import { calculateTax, EMPTY_INPUT, type TaxInput } from "@/lib/tax/calculate";
 import { TAX_YEAR } from "@/lib/tax/constants2569";
+import { STEPS, type NumberKey } from "./steps";
 
-type NumberKey = Exclude<keyof TaxInput, "spouseNoIncome">;
+const baht = (n: number) =>
+  n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 
-const GROUPS: { title: string; fields: [NumberKey, string][] }[] = [
-  { title: "รายได้", fields: [["annualSalary", "เงินเดือนรวมทั้งปี"], ["bonus", "โบนัสทั้งปี"], ["withheld", "ภาษีหัก ณ ที่จ่ายแล้ว"]] },
-  { title: "ครอบครัว (จำนวนคน)", fields: [["children", "บุตร"], ["childrenExtra", "บุตรคนที่ 2 ขึ้นไปที่เกิดตั้งแต่ปี 2561"], ["parents", "บิดามารดาที่อุปการะ (อายุ 60+ เงินได้ไม่เกิน 30,000 บาท/ปี)"]] },
-  { title: "ค่าลดหย่อนอื่น (บาท)", fields: [["socialSecurity", "ประกันสังคม"], ["lifeInsurance", "เบี้ยประกันชีวิต"], ["healthInsurance", "เบี้ยประกันสุขภาพตนเอง"], ["homeInterest", "ดอกเบี้ยบ้าน"], ["donation", "เงินบริจาคทั่วไป"]] },
-];
+/** ใส่จุลภาคให้อ่านง่าย โดยคงจุดทศนิยมที่กำลังพิมพ์ไว้ */
+const withCommas = (raw: string) => {
+  const [whole, decimal] = raw.split(".");
+  const formatted = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return decimal === undefined ? formatted : `${formatted}.${decimal}`;
+};
 
-const baht = (n: number) => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
+/** รับเฉพาะตัวเลขกับจุดทศนิยมหนึ่งจุด (สตางค์ไม่เกิน 2 ตำแหน่ง) */
+const clean = (text: string) => text.replace(/[^0-9.]/g, "").match(/^\d{0,10}(\.\d{0,2})?/)?.[0] ?? "";
 
 export default function Home() {
-  const [input, setInput] = useState<TaxInput>(EMPTY_INPUT);
+  const [step, setStep] = useState(0);
+  const [text, setText] = useState<Partial<Record<NumberKey, string>>>({});
+  const [spouseNoIncome, setSpouse] = useState(false);
+
+  const input: TaxInput = { ...EMPTY_INPUT, spouseNoIncome };
+  for (const [key, value] of Object.entries(text)) input[key as NumberKey] = Number(value) || 0;
   const r = calculateTax(input);
+  const current = STEPS[step];
+  const last = STEPS.length - 1;
 
   return (
     <>
-      <h1>คำนวณภาษี ปีภาษี {TAX_YEAR}</h1>
-      {GROUPS.map((group) => (
-        <fieldset key={group.title}>
-          <legend>{group.title}</legend>
-          {group.fields.map(([key, label]) => (
-            <label key={key}>
-              {label}
-              <input type="number" min={0} inputMode="decimal" value={input[key] || ""} placeholder="0"
-                onChange={(e) => setInput({ ...input, [key]: Number(e.target.value) })} />
-            </label>
+      <div>
+        <h1>มาคำนวณภาษีปี {TAX_YEAR} กันทีละขั้น</h1>
+        <p className="muted">ไม่ต้องรู้ศัพท์ภาษีมาก่อน กรอกเท่าที่มี ช่องไหนไม่มีให้เว้นว่างไว้ ข้อมูลไม่ถูกส่งออกจากเครื่อง</p>
+      </div>
+
+      <div className="steps">
+        {STEPS.map((s, i) => (
+          <button key={s.label} type="button" onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined}>
+            <span>{i + 1}</span>
+            <span>{s.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="columns">
+        <section className="card form">
+          <div>
+            <h2>{current.heading}</h2>
+            <p className="muted">{current.intro}</p>
+          </div>
+
+          {current.fields.map(([key, label, help, unit]) => (
+            <div className="field" key={key}>
+              <label htmlFor={key}>{label}</label>
+              <p className="muted small" id={`${key}-help`}>{help}</p>
+              <div>
+                <input id={key} aria-describedby={`${key}-help`} type="text" inputMode="decimal" placeholder="0"
+                  value={withCommas(text[key] ?? "")}
+                  onChange={(e) => setText({ ...text, [key]: clean(e.target.value) })} />
+                <span>{unit}</span>
+              </div>
+            </div>
           ))}
-        </fieldset>
-      ))}
-      <label>
-        คู่สมรสไม่มีเงินได้
-        <input type="checkbox" checked={input.spouseNoIncome}
-          onChange={(e) => setInput({ ...input, spouseNoIncome: e.target.checked })} />
-      </label>
-      <section className="result" aria-live="polite">
-        <p>เงินได้ {baht(r.income)} − ค่าใช้จ่าย {baht(r.expense)} − ลดหย่อน {baht(r.allowances)}</p>
-        <p>เงินได้สุทธิ {baht(r.netIncome)} บาท · ภาษี {baht(r.tax)} บาท</p>
-        <h2>{r.balance >= 0 ? `ต้องจ่ายเพิ่ม ${baht(r.balance)}` : `ได้คืน ${baht(-r.balance)}`} บาท</h2>
-      </section>
+
+          {step === 1 && (
+            <label className="check">
+              <input type="checkbox" checked={spouseNoIncome} onChange={(e) => setSpouse(e.target.checked)} />
+              ฉันมีคู่สมรสที่ไม่มีรายได้
+            </label>
+          )}
+
+          {step === last && (
+            <>
+              <dl>
+                {([
+                  ["รายได้ทั้งปี", r.income],
+                  ["หักค่าใช้จ่าย", r.expense],
+                  ["หักค่าลดหย่อน", r.allowances],
+                  ["เงินได้สุทธิที่นำไปคิดภาษี", r.netIncome],
+                  ["ภาษีทั้งปี", r.tax],
+                  ["ถูกหักไว้แล้ว", input.withheld],
+                ] as const).map(([label, value]) => (
+                  <div className="row" key={label}>
+                    <dt>{label}</dt>
+                    <dd>{baht(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <a className="primary" href="https://efiling.rd.go.th" target="_blank" rel="noopener">
+                ไปยื่นภาษีที่เว็บกรมสรรพากร
+              </a>
+            </>
+          )}
+
+          <div className="actions">
+            <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)}>ย้อนกลับ</button>
+            <button type="button" className="primary" onClick={() => setStep(step === last ? 0 : step + 1)}>
+              {step === last ? "กลับไปขั้นแรก" : "ถัดไป"}
+            </button>
+          </div>
+        </section>
+
+        <aside>
+          <div className="total" aria-live="polite">
+            <p>{r.balance < 0 ? "คุณจะได้ภาษีคืน" : "ภาษีที่ต้องจ่ายเพิ่ม"}</p>
+            <strong>{baht(Math.abs(r.balance))}</strong>
+            <p>บาท</p>
+            <p className="muted small">ตัวเลขเปลี่ยนทันทีเมื่อคุณกรอก</p>
+          </div>
+          <div className="card">
+            <h3>{current.tipTitle}</h3>
+            <p>{current.tip}</p>
+          </div>
+        </aside>
+      </div>
     </>
   );
 }
