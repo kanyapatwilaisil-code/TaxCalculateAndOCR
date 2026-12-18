@@ -58,3 +58,15 @@ aside { flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 .total { background: var(--blue-soft); border-radius: 16px; padding: 24px; }
 .total strong { display: block; font-size: 44px; color: var(--blue-dark); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* หน้าหลัก */
+.hero { background: var(--blue-soft); border-radius: 24px; padding: 48px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.hero h1 { font-size: 40px; }
+.stack { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.stack h2 { font-size: 28px; }
+.stack ul { margin: 0; padding-left: 24px; }
+.features { display: flex; flex-wrap: wrap; gap: 20px; }
+.features article { flex: 1 1 280px; }
+.features .ready { border: 2px solid var(--blue); }
+.badge { font-size: 16px; font-weight: 600; color: var(--muted); }
+.ready .badge { color: var(--blue); }

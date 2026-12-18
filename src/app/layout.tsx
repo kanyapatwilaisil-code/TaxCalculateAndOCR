@@ -16,7 +16,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="wrap bar">
             <Link href="/" className="brand">ภาษีง่ายๆ</Link>
             <nav>
-              <Link href="/">คำนวณภาษี</Link>
+              <Link href="/">หน้าหลัก</Link>
+              <Link href="/calculate">คำนวณภาษี</Link>
               <Link href="/receipts">ใบเสร็จ</Link>
               <Link href="/summary">สรุป</Link>
             </nav>
