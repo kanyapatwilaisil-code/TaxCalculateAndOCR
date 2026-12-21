@@ -20,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/calculate">คำนวณภาษี</Link>
               <Link href="/receipts">ใบเสร็จ</Link>
               <Link href="/summary">สรุป</Link>
+              <Link href="/result">ผลภาษี</Link>
             </nav>
           </div>
         </header>

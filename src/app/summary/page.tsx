@@ -101,7 +101,7 @@ export default function Summary() {
         ))}
       </section>
 
-      <p className="muted small">ขั้นที่ 4: สรุปภาษีและลิงก์ไปยื่นภาษีกับกรมสรรพากร (ยังไม่เปิดใช้งาน)</p>
+      <Link href="/result">ดูสรุปผลภาษีของฉัน</Link>
     </>
   );
 }

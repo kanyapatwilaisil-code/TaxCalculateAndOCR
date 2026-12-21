@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { DEDUCTION_NOTES, matchDeductions, type DeductionKey, type DeductionMatch } from "@/lib/deductions/match";
 import { listReceipts } from "@/lib/storage/receipts";
-import { calculateTax, EMPTY_INPUT, type TaxInput } from "@/lib/tax/calculate";
+import Link from "next/link";
+import { calculateTax } from "@/lib/tax/calculate";
+import { loadForm, saveForm, toInput } from "@/lib/tax/savedForm";
 import { TAX_YEAR } from "@/lib/tax/constants2569";
 import { STEPS, type NumberKey } from "./steps";
 
@@ -39,8 +41,22 @@ export default function Calculate() {
     setText((t) => ({ ...t, ...Object.fromEntries(keys.map((k) => [k, String(fromReceipts.amounts[k])])) }));
   };
 
-  const input: TaxInput = { ...EMPTY_INPUT, spouseNoIncome };
-  for (const [key, value] of Object.entries(text)) input[key as NumberKey] = Number(value) || 0;
+  const [loaded, setLoaded] = useState(false);
+
+  // กลับมาเปิดหน้านี้ใหม่ ตัวเลขที่เคยกรอกต้องยังอยู่
+  useEffect(() => {
+    const saved = loadForm();
+    if (saved) {
+      setText(saved.text);
+      setSpouse(saved.spouseNoIncome);
+    }
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (loaded) saveForm({ text, spouseNoIncome }); // รอโหลดเสร็จก่อน ไม่งั้นค่าว่างจะทับของเดิม
+  }, [loaded, text, spouseNoIncome]);
+
+  const input = toInput({ text, spouseNoIncome });
   const r = calculateTax(input);
   const current = STEPS[step];
   const last = STEPS.length - 1;
@@ -116,9 +132,7 @@ export default function Calculate() {
                   </div>
                 ))}
               </dl>
-              <a className="primary" href="https://efiling.rd.go.th" target="_blank" rel="noopener">
-                ไปยื่นภาษีที่เว็บกรมสรรพากร
-              </a>
+              <Link className="primary" href="/result">ดูสรุปผลฉบับเต็ม และเตรียมยื่นภาษี</Link>
             </>
           )}
 

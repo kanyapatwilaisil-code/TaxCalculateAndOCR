@@ -46,3 +46,21 @@ describe("คำนวณจากเงินเดือน", () => {
     expect(calculateTax({ ...EMPTY_INPUT, annualSalary: 200_000, bonus: -5 }).tax).toBe(0);
   });
 });
+
+describe("แจกแจงรายการ (หน้าสรุปผล)", () => {
+  const r = calculateTax({ ...EMPTY_INPUT, annualSalary: 600_000, socialSecurity: 10_500, lifeInsurance: 30_000, donation: 1_000 });
+
+  it("รายการลดหย่อนรวมกันเท่ากับยอดลดหย่อนทั้งหมด", () => {
+    expect(r.allowanceItems.reduce((sum, i) => sum + i.amount, 0)).toBe(r.allowances);
+    expect(r.allowanceItems.map((i) => i.label)).toEqual(["ส่วนตัว", "ประกันสังคม", "ประกันชีวิตและประกันสุขภาพ", "เงินบริจาค"]);
+  });
+  it("ภาษีรายขั้นรวมกันเท่ากับภาษีทั้งปี", () => {
+    expect(r.brackets.reduce((sum, b) => sum + b.tax, 0)).toBeCloseTo(r.tax, 2);
+    expect(r.brackets.reduce((sum, b) => sum + b.amount, 0)).toBeCloseTo(r.netIncome, 2);
+  });
+  it("เงินได้สุทธิไม่เกิน 150,000 อยู่ขั้นยกเว้น ภาษีเป็น 0", () => {
+    const { brackets } = calculateTax({ ...EMPTY_INPUT, annualSalary: 200_000 });
+    expect(brackets).toHaveLength(1);
+    expect(brackets[0]).toMatchObject({ rate: 0, tax: 0 });
+  });
+});

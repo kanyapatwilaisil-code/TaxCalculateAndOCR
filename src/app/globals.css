@@ -88,3 +88,7 @@ aside { flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px; }
 .row.nob { border-bottom: 0; padding: 4px 0; }
 .card h3 { margin: 0; }
 .warn { color: #8a5a00; font-weight: 600; }
+
+/* หน้าสรุปผลภาษี */
+.list { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
+@media print { header, footer, button, .primary { display: none !important; } }
