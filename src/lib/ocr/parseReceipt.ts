@@ -3,7 +3,13 @@
 // ผลที่ได้เป็นแค่ "คำแนะนำ" ผู้ใช้ต้องตรวจและแก้เองเสมอ เพราะ OCR ไม่แม่นทุกใบ
 
 /** date เป็น ค.ศ. รูปแบบ YYYY-MM-DD (แสดงเป็น พ.ศ. ตอนโชว์ผู้ใช้) */
-export type ReceiptFields = { total: number | null; date: string | null; taxId: string | null };
+export type ReceiptFields = {
+  total: number | null;
+  date: string | null;
+  taxId: string | null;
+  /** true เมื่อวันที่ได้จากการเดาแก้ตัวเลขที่ OCR อ่านเพี้ยน (ให้ผู้ใช้ตรวจเป็นพิเศษ) */
+  dateGuessed: boolean;
+};
 
 const THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙";
 const toArabic = (text: string) => text.replace(/[๐-๙]/g, (d) => String(THAI_DIGITS.indexOf(d)));
@@ -70,7 +76,45 @@ function fuzzyMonth(word: string): number | null {
   return best[0] <= 1 ? best[1] : null;
 }
 
-function findDate(text: string): string | null {
+/** ตัวเลขที่ OCR มักอ่านสลับกัน (ลองแก้ทีละหลัก) */
+const CONFUSABLE: Record<string, string> = { "0": "68", "6": "058", "8": "063", "1": "7", "7": "1", "5": "63", "3": "85" };
+
+/** ลองแก้ตัวเลขที่อ่านเพี้ยนไปหนึ่งหลักให้เป็นค่าที่ถูกต้อง คืนค่าเมื่อมีคำตอบเดียวเท่านั้น (ไม่เดามั่ว) */
+function repairNumber(raw: string, isValid: (n: number) => boolean): number | null {
+  const found = new Set<number>();
+  for (let i = 0; i < raw.length; i++) {
+    for (const alt of CONFUSABLE[raw[i]] ?? "") {
+      const n = Number(raw.slice(0, i) + alt + raw.slice(i + 1));
+      if (isValid(n)) found.add(n);
+    }
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+
+/** ซ่อมวันที่ที่วันหรือเดือนอย่างใดอย่างหนึ่งเป็นเลขที่เป็นไปไม่ได้ (เช่น 65/03/2569 -> 05/03/2569) */
+function repairDate(dayRaw: string, monthRaw: string, rawYear: number): string | null {
+  const dayOk = Number(dayRaw) >= 1 && Number(dayRaw) <= 31;
+  const monthOk = Number(monthRaw) >= 1 && Number(monthRaw) <= 12;
+  if (dayOk === monthOk) return null; // ถูกทั้งคู่ (ไม่ใช่ปัญหาตัวเลข) หรือเพี้ยนทั้งคู่ (เดาไม่ได้)
+  if (!dayOk) {
+    const day = repairNumber(dayRaw, (n) => n >= 1 && n <= 31 && makeDate(n, Number(monthRaw), rawYear) !== null);
+    return day === null ? null : makeDate(day, Number(monthRaw), rawYear);
+  }
+  const month = repairNumber(monthRaw, (n) => n >= 1 && n <= 12 && makeDate(Number(dayRaw), n, rawYear) !== null);
+  return month === null ? null : makeDate(Number(dayRaw), month, rawYear);
+}
+
+function findDate(text: string): { date: string | null; guessed: boolean } {
+  const exact = findExactDate(text);
+  if (exact) return { date: exact, guessed: false };
+  for (const m of text.matchAll(/(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4}|\d{2})(?!\d)/g)) {
+    const date = repairDate(m[1], m[2], Number(m[3]));
+    if (date) return { date, guessed: true };
+  }
+  return { date: null, guessed: false };
+}
+
+function findExactDate(text: string): string | null {
   for (const m of text.matchAll(/(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4}|\d{2})(?!\d)/g)) {
     const date = makeDate(Number(m[1]), Number(m[2]), Number(m[3]));
     if (date) return date;
@@ -137,5 +181,6 @@ function findTotal(text: string): number | null {
 
 export function parseReceipt(rawText: string): ReceiptFields {
   const text = toArabic(rawText);
-  return { total: findTotal(text), date: findDate(text), taxId: findTaxId(text) };
+  const { date, guessed } = findDate(text);
+  return { total: findTotal(text), date, taxId: findTaxId(text), dateGuessed: guessed };
 }

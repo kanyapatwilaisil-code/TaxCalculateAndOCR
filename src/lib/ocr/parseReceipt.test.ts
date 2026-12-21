@@ -29,6 +29,17 @@ describe("parseReceipt: วันที่", () => {
   it("ชื่อเดือนที่ OCR อ่านเพี้ยนหนึ่งตัวอักษร", () => {
     expect(parseReceipt("วันที่: 15 มทราคม 2030").date).toBe("2030-01-15");
   });
+  it("ซ่อมวันที่ที่ OCR อ่านเลขสลับ (05 -> 65) และบอกว่าเดา", () => {
+    expect(parseReceipt("วันที่ 65/03/2569")).toMatchObject({ date: "2026-03-05", dateGuessed: true });
+    expect(parseReceipt("วันที่ 15/63/2569")).toMatchObject({ date: "2026-03-15", dateGuessed: true });
+  });
+  it("วันที่ที่อ่านได้ตรงๆ ไม่ถูกมองว่าเดา", () => {
+    expect(parseReceipt("05/03/2569").dateGuessed).toBe(false);
+  });
+  it("ไม่เดาเมื่อซ่อมไม่ได้หรือเพี้ยนทั้งวันและเดือน", () => {
+    expect(parseReceipt("99/99/2569").date).toBeNull();
+    expect(parseReceipt("60/03/2569").date).toBeNull(); // แก้ทีละหลักแล้วไม่มีค่าที่เป็นวันที่ได้
+  });
   it("อ่านเลขไทย", () => {
     expect(parseReceipt("๐๕/๐๓/๒๕๖๘").date).toBe("2025-03-05");
   });

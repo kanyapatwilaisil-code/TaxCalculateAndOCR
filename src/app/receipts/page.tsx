@@ -3,7 +3,8 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { isValidTaxId, parseReceipt } from "@/lib/ocr/parseReceipt";
 import { readImage } from "@/lib/ocr/readImage";
-import { CATEGORIES, deleteReceipt, listReceipts, saveReceipt, type Receipt } from "@/lib/storage/receipts";
+import { DEDUCTIBLE_CATEGORIES, SPENDING_CATEGORIES } from "@/lib/categories";
+import { deleteReceipt, listReceipts, saveReceipt, type Receipt } from "@/lib/storage/receipts";
 
 const baht = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -14,7 +15,7 @@ const thaiDate = (iso: string) => {
 };
 
 type Draft = { date: string; total: string; taxId: string; category: string; note: string };
-const EMPTY_DRAFT: Draft = { date: "", total: "", taxId: "", category: CATEGORIES[0], note: "" };
+const EMPTY_DRAFT: Draft = { date: "", total: "", taxId: "", category: SPENDING_CATEGORIES[0], note: "" };
 
 export default function Receipts() {
   const [saved, setSaved] = useState<Receipt[]>([]);
@@ -23,6 +24,7 @@ export default function Receipts() {
   const [rawText, setRawText] = useState("");
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [dateGuessed, setDateGuessed] = useState(false);
 
   useEffect(() => {
     listReceipts().then(setSaved).catch(() => setMessage("เปิดที่เก็บข้อมูลในเครื่องไม่ได้ (ถ้าใช้โหมดส่วนตัว ให้ลองเปิดแบบปกติ)"));
@@ -37,12 +39,14 @@ export default function Receipts() {
     if (!file) return;
     setMessage("");
     setDraft(null);
+    setDateGuessed(false);
     setPreview(URL.createObjectURL(file));
     setProgress({ percent: 0, status: "เริ่มทำงาน" });
     try {
       const text = await readImage(file, (percent, status) => setProgress({ percent, status }));
       const found = parseReceipt(text);
       setRawText(text);
+      setDateGuessed(found.dateGuessed);
       setDraft({ ...EMPTY_DRAFT, date: found.date ?? "", total: found.total === null ? "" : String(found.total), taxId: found.taxId ?? "" });
       setMessage(found.total === null && !found.date ? "อ่านข้อมูลจากรูปนี้ไม่ได้ กรุณากรอกเอง หรือลองถ่ายใหม่ให้ชัดขึ้น" : "");
     } catch {
@@ -63,6 +67,7 @@ export default function Receipts() {
     setSaved((list) => [receipt, ...list].sort((a, b) => b.date.localeCompare(a.date)));
     setDraft(null);
     setPreview(null);
+    setDateGuessed(false);
     setMessage("บันทึกแล้ว");
   }
 
@@ -114,6 +119,8 @@ export default function Receipts() {
                   <input id="date" type="date" className="left" value={draft.date} onChange={(e) => set("date", e.target.value)} />
                 </div>
                 {draft.date && <p className="small muted">ตรงกับ {thaiDate(draft.date)} (พ.ศ.)</p>}
+                {dateGuessed && <p role="status" className="small warn">ระบบอ่านตัวเลขวันที่ในรูปไม่ชัด จึงเดาจากตัวเลขใกล้เคียง โปรดเทียบกับใบเสร็จอีกครั้ง</p>}
+                {!draft.date && <p className="small muted">อ่านวันที่จากรูปไม่ได้ กรุณาเลือกวันที่เอง</p>}
               </div>
               <div className="field">
                 <label htmlFor="total">ยอดรวม</label>
@@ -133,9 +140,15 @@ export default function Receipts() {
                 <label htmlFor="category">หมวดหมู่</label>
                 <div>
                   <select id="category" value={draft.category} onChange={(e) => set("category", e.target.value)}>
-                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                    <optgroup label="รายจ่ายทั่วไป">
+                      {SPENDING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                    </optgroup>
+                    <optgroup label="ลดหย่อนภาษีได้">
+                      {DEDUCTIBLE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                    </optgroup>
                   </select>
                 </div>
+                <p className="small muted">เลือกกลุ่ม "ลดหย่อนภาษีได้" เมื่อเป็นเบี้ยประกัน ดอกเบี้ยบ้าน หรือเงินบริจาค ระบบจะนำไปรวมในหน้าสรุปและเครื่องคิดภาษี</p>
               </div>
               <div className="field">
                 <label htmlFor="note">บันทึกช่วยจำ (ไม่บังคับ)</label>

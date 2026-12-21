@@ -1,6 +1,8 @@
 "use client"; // หน้านี้ทำงานในเบราว์เซอร์ เพราะต้องตอบสนองตอนผู้ใช้พิมพ์
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DEDUCTION_NOTES, matchDeductions, type DeductionKey, type DeductionMatch } from "@/lib/deductions/match";
+import { listReceipts } from "@/lib/storage/receipts";
 import { calculateTax, EMPTY_INPUT, type TaxInput } from "@/lib/tax/calculate";
 import { TAX_YEAR } from "@/lib/tax/constants2569";
 import { STEPS, type NumberKey } from "./steps";
@@ -22,6 +24,20 @@ export default function Calculate() {
   const [step, setStep] = useState(0);
   const [text, setText] = useState<Partial<Record<NumberKey, string>>>({});
   const [spouseNoIncome, setSpouse] = useState(false);
+  const [fromReceipts, setFromReceipts] = useState<DeductionMatch | null>(null);
+
+  // ดูว่ามีใบเสร็จที่ลดหย่อนได้ในเครื่องไหม ถ้ามีจะเสนอให้เติมยอดให้ในขั้น "ลดหย่อนอื่น"
+  useEffect(() => {
+    listReceipts()
+      .then((list) => setFromReceipts(matchDeductions(list, TAX_YEAR)))
+      .catch(() => setFromReceipts(null)); // เปิดที่เก็บข้อมูลไม่ได้ ก็คำนวณต่อได้ตามปกติ
+  }, []);
+
+  const keys = fromReceipts ? (Object.keys(fromReceipts.amounts) as DeductionKey[]).filter((k) => fromReceipts.amounts[k] > 0) : [];
+  const useReceiptAmounts = () => {
+    if (!fromReceipts) return;
+    setText((t) => ({ ...t, ...Object.fromEntries(keys.map((k) => [k, String(fromReceipts.amounts[k])])) }));
+  };
 
   const input: TaxInput = { ...EMPTY_INPUT, spouseNoIncome };
   for (const [key, value] of Object.entries(text)) input[key as NumberKey] = Number(value) || 0;
@@ -51,6 +67,17 @@ export default function Calculate() {
             <h2>{current.heading}</h2>
             <p className="muted">{current.intro}</p>
           </div>
+
+          {step === 2 && keys.length > 0 && fromReceipts && (
+            <div className="ready card stack tight" role="region" aria-label="ยอดจากใบเสร็จ">
+              <strong>พบยอดจากใบเสร็จที่คุณบันทึกไว้</strong>
+              {keys.map((k) => (
+                <p key={k} className="small">{DEDUCTION_NOTES[k].label}: {baht(fromReceipts.amounts[k])} บาท</p>
+              ))}
+              <button type="button" className="primary" onClick={useReceiptAmounts}>ใช้ยอดนี้เติมในช่องด้านล่าง</button>
+              <p className="small muted">เติมแล้วยังแก้ตัวเลขเองได้ เครื่องคิดภาษีจะนับไม่เกินเพดานให้</p>
+            </div>
+          )}
 
           {current.fields.map(([key, label, help, unit]) => (
             <div className="field" key={key}>
