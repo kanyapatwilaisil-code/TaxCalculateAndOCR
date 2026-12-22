@@ -99,7 +99,6 @@ a.secondary { display: flex; align-items: center; justify-content: center; paddi
 
 /* หน้าสรุปผลภาษี */
 .list { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
-@media print { header, footer, button, .primary { display: none !important; } }
 
 /* ส่วนอธิบายวิธีคิดภาษีในหน้าแรก */
 .how { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -109,3 +108,27 @@ a.secondary { display: flex; align-items: center; justify-content: center; paddi
 .rates { border-collapse: collapse; width: 100%; max-width: 480px; }
 .rates th, .rates td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .rates th { background: var(--soft); }
+
+/* ตอนสั่งพิมพ์ / บันทึกเป็น PDF (ต้องอยู่ท้ายไฟล์ เพื่อให้ทับกฎด้านบน) */
+@page { margin: 12mm; }
+@media print {
+  header, footer, button, .primary { display: none !important; }
+  body { background: #fff; font-size: 11pt; line-height: 1.55; }
+  .wrap { max-width: none; padding: 0; }
+  /* เลิกใช้ flex แนวตั้ง เพราะเบราว์เซอร์ตัดหน้าแล้วตัวหนังสือโดนผ่าครึ่งได้ */
+  main, .stack, .list { display: block; }
+  main > * + * { margin-top: 10px; }
+  .stack { margin-top: 10px; }
+  .stack > * + *, .list > * + * { margin-top: 4px; }
+  h1 { font-size: 18pt; }
+  h2, .stack h2 { font-size: 13pt; }
+  h3 { font-size: 11pt; }
+  .small { font-size: 9.5pt; }
+  .card { box-shadow: none; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  .row { padding: 3px 0; }
+  .total { border: 2px solid var(--accent); border-radius: 8px; padding: 8px; }
+  .total strong { font-size: 20pt; }
+  /* ห้ามตัดหน้ากลางกล่องหรือกลางบรรทัด และหัวข้อต้องอยู่หน้าเดียวกับเนื้อหา */
+  .card, .total, .row, li, p { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+}
