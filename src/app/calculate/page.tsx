@@ -59,6 +59,15 @@ export default function Calculate() {
     if (loaded) saveForm({ text, spouseNoIncome }); // รอโหลดเสร็จก่อน ไม่งั้นค่าว่างจะทับของเดิม
   }, [loaded, text, spouseNoIncome]);
 
+  // ล้างเฉพาะตัวเลขที่กรอกในหน้านี้ ใบเสร็จที่บันทึกไว้ไม่ถูกลบ
+  const hasData = spouseNoIncome || Object.values(text).some(Boolean);
+  const clearAll = () => {
+    if (!window.confirm("ล้างตัวเลขที่กรอกไว้ทั้งหมดใช่ไหม ล้างแล้วเรียกคืนไม่ได้ (ใบเสร็จที่บันทึกไว้ยังอยู่)")) return;
+    setText({});
+    setSpouse(false);
+    setStep(0);
+  };
+
   const input = toInput({ text, spouseNoIncome });
   const r = calculateTax(input);
   const current = STEPS[step];
@@ -158,6 +167,7 @@ export default function Calculate() {
             <h3>{current.tipTitle}</h3>
             <p>{current.tip}</p>
           </div>
+          <button type="button" disabled={!hasData} onClick={clearAll}>ล้างข้อมูลที่กรอกทั้งหมด</button>
         </aside>
       </div>
     </>
