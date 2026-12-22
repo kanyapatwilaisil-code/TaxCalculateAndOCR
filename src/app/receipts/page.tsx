@@ -238,7 +238,7 @@ export default function Receipts() {
         ))}
         <div className="row nob">
           <button onClick={onExport} disabled={saved.length === 0}>ดาวน์โหลดข้อมูลสำรอง</button>
-          <label className="pick">
+          <label className="pick outline">
             นำเข้าข้อมูลสำรอง
             <input type="file" accept="application/json,.json" onChange={onImport} hidden />
           </label>

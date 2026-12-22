@@ -1,4 +1,4 @@
-// กรอบที่ทุกหน้าใช้ร่วมกัน: แถบหัวสีน้ำเงิน เมนู และข้อความเตือนด้านล่าง
+// กรอบที่ทุกหน้าใช้ร่วมกัน: แถบหัว เมนู และข้อความเตือนด้านล่าง
 import Link from "next/link";
 import { Mitr } from "next/font/google";
 import "./globals.css";
@@ -14,7 +14,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={font.className}>
         <header>
           <div className="wrap bar">
-            <Link href="/" className="brand">ภาษีง่ายๆ</Link>
+            <Link href="/" className="brand">
+              <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+                <rect width="34" height="34" rx="10" fill="#2bdcd4" />
+                <path d="M11 9h12v17l-3-2-3 2-3-2-3 2z" fill="#fff" />
+                <path d="M14 14h6M14 18h6" stroke="#0f766e" strokeWidth="1.8" />
+              </svg>
+              ภาษีง่ายๆ
+            </Link>
             <nav>
               <Link href="/">หน้าหลัก</Link>
               <Link href="/calculate">คำนวณภาษี</Link>

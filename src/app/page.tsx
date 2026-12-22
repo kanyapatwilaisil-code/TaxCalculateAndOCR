@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { calculateTax, EMPTY_INPUT } from "@/lib/tax/calculate";
 import { BRACKETS } from "@/lib/tax/constants2569";
+import HeroArt from "./HeroArt";
 
 const baht = (n: number) => n.toLocaleString("en-US");
 
@@ -25,32 +26,38 @@ const rangeLabel = (i: number) => {
 };
 
 const FEATURES = [
-  { ready: true, title: "คำนวณภาษีจากเงินเดือน", text: "ใส่เงินเดือน โบนัส และค่าลดหย่อน เห็นภาษีที่ต้องจ่ายหรือได้คืนทันที" },
-  { ready: true, title: "อ่านใบเสร็จจากรูป", text: "ถ่ายรูปหรืออัปโหลดใบเสร็จ ระบบจะดึงยอดเงิน วันที่ และเลขผู้เสียภาษีให้คุณตรวจ" },
-  { ready: true, title: "สรุปรายจ่ายและสิทธิลดหย่อน", text: "ดูรายจ่ายแต่ละเดือนตามหมวด และรู้ว่ารายการไหนอาจนำไปลดหย่อนได้" },
+  { href: "/receipts", title: "ถ่ายรูปใบเสร็จ", text: "ระบบอ่านยอดเงิน วันที่ และเลขผู้เสียภาษีให้คุณตรวจ" },
+  { href: "/calculate", title: "กรอกทีละขั้น", text: "ไม่ต้องรู้ศัพท์ภาษี เห็นยอดภาษีเปลี่ยนทันที" },
+  { href: "/result", title: "ดูผลและเตรียมยื่น", text: "รู้ว่าต้องจ่ายเพิ่มหรือได้คืน พร้อมรายการเอกสาร" },
 ];
 
 export default function Home() {
   return (
     <>
       <section className="hero">
-        <h1>ยื่นภาษีครั้งแรก ก็คำนวณเองได้</h1>
-        <p>กรอกเงินเดือนและรายการลดหย่อนทีละขั้น แล้วดูว่าต้องจ่ายภาษีเพิ่มหรือได้คืนเท่าไหร่</p>
-        <Link href="/calculate" className="primary">เริ่มคำนวณภาษี</Link>
-        <p className="muted small">ไม่ต้องสมัครสมาชิก ข้อมูลไม่ถูกส่งออกจากเครื่องของคุณ</p>
+        <div className="hero-text">
+          <h1>ง่าย · ครบ · ปลอดภัย</h1>
+          <p>คำนวณภาษีเงินได้บุคคลธรรมดาสำหรับมือใหม่ ถ่ายรูปใบเสร็จ กรอกทีละขั้น แล้วรู้ผลทันที</p>
+          <p>“ยื่นภาษีครั้งแรก ก็คำนวณเองได้”</p>
+          <div className="buttons">
+            <Link href="/calculate" className="primary">เริ่มคำนวณภาษี</Link>
+            <Link href="/receipts" className="secondary">สแกนใบเสร็จ</Link>
+          </div>
+          <p className="muted small">ไม่ต้องสมัครสมาชิก ข้อมูลไม่ถูกส่งออกจากเครื่องของคุณ</p>
+        </div>
+        <HeroArt />
       </section>
 
-      <section className="stack">
-        <h2>เว็บนี้ช่วยอะไรได้บ้าง</h2>
-        <div className="features">
-          {FEATURES.map((f) => (
-            <article key={f.title} className={f.ready ? "card ready" : "card"}>
-              <p className="badge">{f.ready ? "ใช้ได้แล้ว" : "กำลังพัฒนา"}</p>
+      <section className="features" aria-label="เว็บนี้ช่วยอะไรได้บ้าง">
+        {FEATURES.map((f, i) => (
+          <Link key={f.href} href={f.href} className="card">
+            <span className="num" aria-hidden>{i + 1}</span>
+            <div>
               <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </article>
-          ))}
-        </div>
+              <p className="small muted">{f.text}</p>
+            </div>
+          </Link>
+        ))}
       </section>
 
       <section className="stack">
