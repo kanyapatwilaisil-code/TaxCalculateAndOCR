@@ -50,6 +50,9 @@ export default function Calculate() {
       setText(saved.text);
       setSpouse(saved.spouseNoIncome);
     }
+    // มาจากหน้าใบเสร็จ (?step=3) ให้เปิดขั้นลดหย่อนอื่นทันที
+    const wanted = Number(new URLSearchParams(window.location.search).get("step"));
+    if (wanted >= 1 && wanted <= STEPS.length) setStep(wanted - 1);
     setLoaded(true);
   }, []);
   useEffect(() => {

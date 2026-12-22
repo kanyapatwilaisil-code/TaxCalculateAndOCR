@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_INPUT } from "../tax/calculate";
 import type { Receipt } from "../storage/receipts";
-import { applyToInput, matchDeductions } from "./match";
+import { deductionKeyFor, applyToInput, matchDeductions } from "./match";
 
 const r = (date: string, total: number, category: string): Receipt => ({ id: date + category, date, total, category, taxId: "", note: "" });
 
@@ -27,5 +27,13 @@ describe("matchDeductions (ปีภาษี 2569 = ค.ศ. 2026)", () => {
   it("applyToInput ใส่เฉพาะช่องที่มียอด ไม่แตะช่องอื่น", () => {
     const next = applyToInput({ ...EMPTY_INPUT, annualSalary: 600000, healthInsurance: 1 }, matchDeductions([r("2026-01-01", 7000, "เบี้ยประกันชีวิต")], 2569));
     expect(next).toMatchObject({ annualSalary: 600000, lifeInsurance: 7000, healthInsurance: 1, donation: 0 });
+  });
+});
+
+describe("deductionKeyFor", () => {
+  it("คืนช่องเฉพาะหมวดลดหย่อนในปีภาษี", () => {
+    expect(deductionKeyFor({ category: "เงินบริจาค", date: "2026-03-01" }, 2569)).toBe("donation");
+    expect(deductionKeyFor({ category: "เงินบริจาค", date: "2025-03-01" }, 2569)).toBeNull();
+    expect(deductionKeyFor({ category: "อาหารและเครื่องดื่ม", date: "2026-03-01" }, 2569)).toBeNull();
   });
 });

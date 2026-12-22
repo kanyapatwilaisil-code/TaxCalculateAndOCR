@@ -56,3 +56,18 @@ export async function listReceipts(): Promise<Receipt[]> {
 export async function deleteReceipt(id: string): Promise<void> {
   await withStore("readwrite", (s) => s.delete(id));
 }
+
+/** นำเข้าหลายรายการ ใบเสร็จที่ id ซ้ำกับที่มีอยู่จะถูกเขียนทับ (ไม่เกิดรายการซ้ำ) */
+export async function importReceipts(items: Receipt[]): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+    items.forEach((r) => store.put(r));
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => reject(tx.error);
+  });
+}

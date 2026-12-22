@@ -1,10 +1,15 @@
 "use client"; // ต้องใช้กล้อง/ไฟล์ และ IndexedDB ของเบราว์เซอร์ จึงทำงานฝั่งผู้ใช้
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent } from "react";
+import { deductionKeyFor, matchDeductions } from "@/lib/deductions/match";
+import { loadForm, saveForm } from "@/lib/tax/savedForm";
+import { TAX_YEAR } from "@/lib/tax/constants2569";
 import { isValidTaxId, parseReceipt } from "@/lib/ocr/parseReceipt";
 import { readImage } from "@/lib/ocr/readImage";
 import { DEDUCTIBLE_CATEGORIES, SPENDING_CATEGORIES } from "@/lib/categories";
-import { deleteReceipt, listReceipts, saveReceipt, type Receipt } from "@/lib/storage/receipts";
+import { deleteReceipt, importReceipts, listReceipts, saveReceipt, type Receipt } from "@/lib/storage/receipts";
+import { buildBackup, parseBackup } from "@/lib/storage/backup";
 
 const baht = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -61,7 +66,10 @@ export default function Receipts() {
   const taxIdOk = !draft?.taxId || isValidTaxId(draft.taxId);
   const canSave = draft !== null && /^\d{4}-\d{2}-\d{2}$/.test(draft.date) && total > 0 && taxIdOk;
 
-  async function onSave() {
+  const router = useRouter();
+  const deductionKey = draft ? deductionKeyFor(draft, TAX_YEAR) : null;
+
+  async function onSave(goCalculate = false) {
     if (!draft || !canSave) return;
     const receipt = await saveReceipt({ date: draft.date, total, taxId: draft.taxId, category: draft.category, note: draft.note.trim() });
     setSaved((list) => [receipt, ...list].sort((a, b) => b.date.localeCompare(a.date)));
@@ -69,11 +77,43 @@ export default function Receipts() {
     setPreview(null);
     setDateGuessed(false);
     setMessage("บันทึกแล้ว");
+
+    if (goCalculate && deductionKey) {
+      // เติมเฉพาะช่องของหมวดนี้ ด้วยยอดรวมทุกใบในปีภาษี ช่องอื่นที่กรอกไว้ไม่ถูกแตะ
+      const amount = matchDeductions(await listReceipts(), TAX_YEAR).amounts[deductionKey];
+      const form = loadForm() ?? { text: {}, spouseNoIncome: false };
+      saveForm({ ...form, text: { ...form.text, [deductionKey]: String(amount) } });
+      router.push("/calculate?step=3");
+    }
   }
 
   async function onDelete(id: string) {
     await deleteReceipt(id);
     setSaved((list) => list.filter((r) => r.id !== id));
+  }
+
+  function onExport() {
+    const blob = new Blob([buildBackup(saved)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `สำรองใบเสร็จ-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function onImport(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const { receipts, skipped } = parseBackup(await file.text());
+      await importReceipts(receipts);
+      setSaved(await listReceipts());
+      setMessage(`นำเข้าแล้ว ${receipts.length} ใบ${skipped ? ` (ข้าม ${skipped} รายการที่ข้อมูลไม่ครบ)` : ""}`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "นำเข้าไม่สำเร็จ");
+    }
   }
 
   const set = (key: keyof Draft, value: string) => setDraft((d) => (d ? { ...d, [key]: value } : d));
@@ -164,8 +204,18 @@ export default function Receipts() {
               )}
               <div className="actions">
                 <button onClick={() => { setDraft(null); setPreview(null); }}>ยกเลิก</button>
-                {canSave ? <button className="primary" onClick={onSave}>บันทึกใบเสร็จ</button> : <p className="muted small">กรอกวันที่และยอดรวมให้ครบจึงจะบันทึกได้</p>}
+                {canSave ? (
+                  <>
+                    <button className="primary" onClick={() => onSave()}>บันทึกใบเสร็จ</button>
+                    <button type="button" className="primary" disabled={!deductionKey} onClick={() => onSave(true)}>บันทึกและไปคำนวณภาษี</button>
+                  </>
+                ) : (
+                  <p className="muted small">กรอกวันที่และยอดรวมให้ครบจึงจะบันทึกได้</p>
+                )}
               </div>
+              {canSave && !deductionKey && (
+                <p className="small muted">ปุ่มไปคำนวณภาษีใช้ได้เมื่อเลือกหมวดในกลุ่ม "ลดหย่อนภาษีได้" และใบเสร็จลงวันที่ในปี {TAX_YEAR}</p>
+              )}
             </div>
           </div>
         </section>
@@ -186,6 +236,14 @@ export default function Receipts() {
             </span>
           </div>
         ))}
+        <div className="row nob">
+          <button onClick={onExport} disabled={saved.length === 0}>ดาวน์โหลดข้อมูลสำรอง</button>
+          <label className="pick">
+            นำเข้าข้อมูลสำรอง
+            <input type="file" accept="application/json,.json" onChange={onImport} hidden />
+          </label>
+        </div>
+        <p className="muted">ไฟล์สำรองเก็บในเครื่องของคุณเอง ไม่ถูกส่งไปที่ไหน ใช้ย้ายข้อมูลไปเครื่องหรือเบราว์เซอร์อื่นได้</p>
       </section>
     </>
   );

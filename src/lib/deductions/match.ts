@@ -54,3 +54,9 @@ export function applyToInput(input: TaxInput, match: DeductionMatch): TaxInput {
   }
   return next;
 }
+
+/** ช่องในเครื่องคิดภาษีที่ใบเสร็จใบนี้นับได้ คืน null ถ้าไม่ใช่หมวดลดหย่อนหรืออยู่นอกปีภาษี */
+export function deductionKeyFor(receipt: Pick<Receipt, "category" | "date">, taxYearBE: number): DeductionKey | null {
+  const key = (DEDUCTION_BY_CATEGORY as Record<string, DeductionKey | undefined>)[receipt.category];
+  return key && receipt.date.startsWith(String(calendarYear(taxYearBE))) ? key : null;
+}
