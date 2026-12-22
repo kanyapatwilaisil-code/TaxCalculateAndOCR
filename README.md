@@ -3,7 +3,7 @@
 ## วิธีรัน
 ```bash
 npm install
-npm run dev     # เปิด http://localhost:3000
+npm run dev     # เปิด http://localhost:47321
 npm test        # ทดสอบสูตรภาษี
 npm run build   # สร้างเว็บ static ไว้ในโฟลเดอร์ out/
 ```
