@@ -225,19 +225,19 @@ export default function Receipts() {
         <h2>ใบเสร็จที่บันทึกไว้ ({saved.length})</h2>
         {saved.length === 0 && <p className="muted">ยังไม่มีใบเสร็จ</p>}
         {saved.map((r) => (
-          <div key={r.id} className="row">
+          <div key={r.id} className="row receipt-row">
             <span>
               {thaiDate(r.date)} · {r.category}
               {r.note && <span className="muted"> · {r.note}</span>}
             </span>
-            <span>
-              <strong>{baht(r.total)} บาท</strong>{" "}
+            <span className="amount">
+              <strong>{baht(r.total)} บาท</strong>
               <button aria-label={`ลบใบเสร็จวันที่ ${thaiDate(r.date)}`} onClick={() => onDelete(r.id)}>ลบ</button>
             </span>
           </div>
         ))}
-        <div className="row nob">
-          <button onClick={onExport} disabled={saved.length === 0}>ดาวน์โหลดข้อมูลสำรอง</button>
+        <div className="actions">
+          {saved.length > 0 && <button className="pick outline" onClick={onExport}>ดาวน์โหลดข้อมูลสำรอง</button>}
           <label className="pick outline">
             นำเข้าข้อมูลสำรอง
             <input type="file" accept="application/json,.json" onChange={onImport} hidden />
