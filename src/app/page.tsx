@@ -85,8 +85,11 @@ export default function Home() {
             ))}
           </tbody>
         </table>
-        <p className="small muted">ตัวเลขอ้างอิงคู่มือ ภ.ง.ด.91 ของกรมสรรพากร ยังไม่ครอบคลุมรายการอย่าง RMF กองทุนสำรองเลี้ยงชีพ และประกันบำนาญ</p>
-        <Link href="/calculate" className="primary">ลองคำนวณด้วยตัวเลขของคุณ</Link>
+        <p className="small muted">ตัวเลขอ้างอิงคู่มือ ภ.ง.ด.91 ของกรมสรรพากร ยังไม่ครอบคลุมบางรายการ เช่น กบข. โซลาร์รูฟท็อป และเงินบริจาคที่นับ 2 เท่า</p>
+        <div className="buttons">
+          <Link href="/calculate" className="primary">ลองคำนวณด้วยตัวเลขของคุณ</Link>
+          <Link href="/learn" className="secondary">ดูว่าลดหย่อนอะไรได้บ้าง</Link>
+        </div>
       </section>
 
       <section className="stack">

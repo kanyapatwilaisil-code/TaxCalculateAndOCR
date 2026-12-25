@@ -12,19 +12,28 @@ export type TaxInput = {
   socialSecurity: number;
   lifeInsurance: number;
   healthInsurance: number;
+  parentsHealth: number; // ประกันสุขภาพบิดามารดา
+  pensionInsurance: number; // ประกันบำนาญ
   homeInterest: number;
   donation: number; // บริจาคทั่วไป
+  pvd: number; // กองทุนสำรองเลี้ยงชีพ (เฉพาะส่วนที่ลูกจ้างจ่าย)
+  nsf: number; // กองทุนการออมแห่งชาติ
+  rmf: number;
+  thaiEsg: number;
 };
 
 export const EMPTY_INPUT: TaxInput = {
   annualSalary: 0, bonus: 0, withheld: 0, spouseNoIncome: false,
   children: 0, childrenExtra: 0, parents: 0, socialSecurity: 0,
-  lifeInsurance: 0, healthInsurance: 0, homeInterest: 0, donation: 0,
+  lifeInsurance: 0, healthInsurance: 0, parentsHealth: 0, pensionInsurance: 0,
+  homeInterest: 0, donation: 0, pvd: 0, nsf: 0, rmf: 0, thaiEsg: 0,
 };
 
 /** กันค่าติดลบหรือค่าว่าง และตัดไม่ให้เกินเพดาน */
 const clamp = (value: number, max = Infinity) =>
   Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), max);
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function taxFromNetIncome(netIncome: number): number {
   let tax = 0;
@@ -59,6 +68,23 @@ export function calculateTax(input: TaxInput) {
   const health = clamp(input.healthInsurance, LIMITS.health);
 
   const lifeAndHealth = clamp(clamp(input.lifeInsurance) + health, LIMITS.lifeAndHealth);
+
+  // ประกันบำนาญเติมส่วนที่เหลือของเพดานประกันชีวิตก่อน ที่เกินจึงนับในกลุ่มเกษียณ
+  const pensionPaid = clamp(input.pensionInsurance);
+  const pensionAsLife = Math.min(pensionPaid, LIMITS.lifeAndHealth - lifeAndHealth);
+
+  // กลุ่มเกษียณ: แต่ละรายการมีเพดานของตัวเอง และรวมกันไม่เกิน 500,000 (นับตามลำดับด้านล่าง)
+  let room: number = LIMITS.retirementTotal;
+  const retirement = (paid: number, max: number) => {
+    const used = round2(clamp(paid, Math.min(max, room)));
+    room -= used;
+    return used;
+  };
+  const pvd = retirement(input.pvd, clamp(input.annualSalary) * LIMITS.pvdRate); // คิดจากค่าจ้าง ไม่รวมโบนัส
+  const nsf = retirement(input.nsf, LIMITS.nsf);
+  const pension = retirement(pensionPaid - pensionAsLife, Math.min(income * LIMITS.pensionRate, LIMITS.pension));
+  const rmf = retirement(input.rmf, income * LIMITS.rmfRate);
+
   // รายการลดหย่อนแต่ละอย่างหลังตัดเพดานแล้ว (แสดงในหน้าสรุปผล) ใส่เฉพาะรายการที่มียอด
   const items: { label: string; amount: number }[] = [
     { label: "ส่วนตัว", amount: LIMITS.personal },
@@ -69,7 +95,13 @@ export function calculateTax(input: TaxInput) {
     { label: "บิดามารดา", amount: Math.floor(clamp(input.parents, input.spouseNoIncome ? 4 : 2)) * LIMITS.parent },
     { label: "ประกันสังคม", amount: clamp(input.socialSecurity, LIMITS.socialSecurity) },
     { label: "ประกันชีวิตและประกันสุขภาพ", amount: lifeAndHealth },
+    { label: "ประกันสุขภาพบิดามารดา", amount: clamp(input.parentsHealth, LIMITS.parentsHealth) },
+    { label: "ประกันบำนาญ", amount: pensionAsLife + pension },
     { label: "ดอกเบี้ยบ้าน", amount: clamp(input.homeInterest, LIMITS.homeInterest) },
+    { label: "กองทุนสำรองเลี้ยงชีพ", amount: pvd },
+    { label: "กองทุนการออมแห่งชาติ (กอช.)", amount: nsf },
+    { label: "RMF", amount: rmf },
+    { label: "Thai ESG", amount: round2(clamp(input.thaiEsg, Math.min(income * LIMITS.thaiEsgRate, LIMITS.thaiEsg))) },
   ].filter((i) => i.amount > 0);
   const allowances = items.reduce((sum, i) => sum + i.amount, 0);
 

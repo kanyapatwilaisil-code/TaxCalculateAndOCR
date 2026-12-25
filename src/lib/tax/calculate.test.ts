@@ -64,3 +64,37 @@ describe("แจกแจงรายการ (หน้าสรุปผล)"
     expect(brackets[0]).toMatchObject({ rate: 0, tax: 0 });
   });
 });
+
+describe("กองทุนและประกันเพิ่มเติม", () => {
+  const amounts = (input: Partial<typeof EMPTY_INPUT>) =>
+    Object.fromEntries(calculateTax({ ...EMPTY_INPUT, ...input }).allowanceItems.map((i) => [i.label, i.amount]));
+
+  it("ตัดตามเพดานของแต่ละรายการ", () => {
+    const a = amounts({ annualSalary: 600_000, bonus: 100_000, pvd: 200_000, nsf: 50_000, rmf: 999_999, thaiEsg: 999_999, parentsHealth: 20_000 });
+    expect(a).toMatchObject({
+      กองทุนสำรองเลี้ยงชีพ: 90_000, // 15% ของ 600,000 ไม่รวมโบนัส
+      "กองทุนการออมแห่งชาติ (กอช.)": 30_000,
+      RMF: 210_000, // 30% ของ 700,000
+      "Thai ESG": 210_000,
+      ประกันสุขภาพบิดามารดา: 15_000,
+    });
+  });
+
+  it("กลุ่มเกษียณรวมไม่เกิน 500,000 แต่ Thai ESG แยกต่างหาก", () => {
+    const a = amounts({ annualSalary: 3_000_000, lifeInsurance: 100_000, pvd: 300_000, pensionInsurance: 200_000, rmf: 500_000, thaiEsg: 500_000 });
+    expect(a.กองทุนสำรองเลี้ยงชีพ + a.ประกันบำนาญ).toBe(500_000);
+    expect(a.RMF).toBeUndefined(); // สิทธิเต็มแล้ว
+    expect(a["Thai ESG"]).toBe(300_000);
+  });
+
+  it("ประกันบำนาญเติมเพดานประกันชีวิตที่เหลือก่อน", () => {
+    expect(amounts({ annualSalary: 600_000, lifeInsurance: 40_000, pensionInsurance: 300_000 }).ประกันบำนาญ).toBe(60_000 + 90_000);
+    expect(amounts({ annualSalary: 600_000, lifeInsurance: 100_000, pensionInsurance: 300_000 }).ประกันบำนาญ).toBe(90_000);
+  });
+
+  it("ภาษีลดลงตามจริง และเงินบริจาคคิดหลังหักกองทุน", () => {
+    const r = calculateTax({ ...EMPTY_INPUT, annualSalary: 600_000, rmf: 50_000, thaiEsg: 50_000, donation: 100_000 });
+    expect(r.netIncome).toBe(306_000); // (600,000 - 100,000 - 60,000 - 100,000) x 90%
+    expect(r.tax).toBe(8_100);
+  });
+});

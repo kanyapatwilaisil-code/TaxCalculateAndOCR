@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <nav>
               <Link href="/">หน้าหลัก</Link>
+              <Link href="/learn">ความรู้</Link>
               <Link href="/calculate">คำนวณภาษี</Link>
               <Link href="/receipts">ใบเสร็จ</Link>
               <Link href="/result">ผลภาษี</Link>
