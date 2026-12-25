@@ -2,8 +2,6 @@
 // เก็บเฉพาะตัวเลขกับข้อความที่ผู้ใช้ตรวจแล้ว ไม่เก็บรูปภาพใบเสร็จ
 // ใช้ได้เฉพาะในเบราว์เซอร์ (ไฟล์ที่เรียกใช้ต้องเป็น "use client")
 
-export { CATEGORIES } from "../categories";
-
 export type Receipt = {
   id: string;
   /** ค.ศ. รูปแบบ YYYY-MM-DD */

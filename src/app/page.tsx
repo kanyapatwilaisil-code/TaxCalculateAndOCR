@@ -26,7 +26,7 @@ const rangeLabel = (i: number) => {
 };
 
 const FEATURES = [
-  { href: "/receipts", title: "ถ่ายรูปใบเสร็จ", text: "ระบบอ่านยอดเงิน วันที่ และเลขผู้เสียภาษีให้คุณตรวจ" },
+  { href: "/receipts", title: "ถ่ายรูปใบเสร็จลดหย่อน", text: "เบี้ยประกัน ดอกเบี้ยบ้าน เงินบริจาค ระบบอ่านยอดเงิน วันที่ และเลขผู้เสียภาษีให้คุณตรวจ" },
   { href: "/calculate", title: "กรอกทีละขั้น", text: "ไม่ต้องรู้ศัพท์ภาษี เห็นยอดภาษีเปลี่ยนทันที" },
   { href: "/result", title: "ดูผลและเตรียมยื่น", text: "รู้ว่าต้องจ่ายเพิ่มหรือได้คืน พร้อมรายการเอกสาร" },
 ];
@@ -37,11 +37,11 @@ export default function Home() {
       <section className="hero">
         <div className="hero-text">
           <h1>ง่าย · ครบ · ปลอดภัย</h1>
-          <p>คำนวณภาษีเงินได้บุคคลธรรมดาสำหรับมือใหม่ ถ่ายรูปใบเสร็จ กรอกทีละขั้น แล้วรู้ผลทันที</p>
+          <p>คำนวณภาษีเงินได้บุคคลธรรมดาสำหรับมือใหม่ ถ่ายรูปใบเสร็จลดหย่อน กรอกทีละขั้น แล้วรู้ผลทันที</p>
           <p>“ยื่นภาษีครั้งแรก ก็คำนวณเองได้”</p>
           <div className="buttons">
             <Link href="/calculate" className="primary">เริ่มคำนวณภาษี</Link>
-            <Link href="/receipts" className="secondary">สแกนใบเสร็จ</Link>
+            <Link href="/receipts" className="secondary">สแกนใบเสร็จลดหย่อน</Link>
           </div>
           <p className="muted small">ไม่ต้องสมัครสมาชิก ข้อมูลไม่ถูกส่งออกจากเครื่องของคุณ</p>
         </div>
